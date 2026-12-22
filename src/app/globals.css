@@ -1,0 +1,78 @@
+@import "tailwindcss";
+
+:root {
+  --washi: #F7F5F0;
+  --washi-alt: #EFECE4;
+  --sage: #8FA893;
+  --sage-dark: #5F7A63;
+  --sage-light: #DCE6DD;
+  --ink: #1D231E;
+  --ink-muted: #556157;
+  --gold: #C8A45D;
+  --apple-dark: #111512;
+}
+
+@theme inline {
+  --color-washi: var(--washi);
+  --color-washi-alt: var(--washi-alt);
+  --color-sage: var(--sage);
+  --color-sage-dark: var(--sage-dark);
+  --color-sage-light: var(--sage-light);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-gold: var(--gold);
+  --color-apple-dark: var(--apple-dark);
+  --font-sans: var(--font-sans);
+  --font-serif: var(--font-serif);
+}
+
+html {
+  scroll-snap-type: y proximity;
+}
+
+/* Custom subtle scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #F7F5F0;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #8FA893;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #5F7A63;
+}
+
+/* Print styles for the official Gift Voucher */
+@media print {
+  body * {
+    visibility: hidden !important;
+  }
+
+  #gift-voucher-printable,
+  #gift-voucher-printable * {
+    visibility: visible !important;
+  }
+
+  #gift-voucher-printable {
+    position: fixed !important;
+    inset: 0 !important;
+    margin: auto !important;
+    width: 100% !important;
+    max-width: 680px !important;
+    height: fit-content !important;
+    background: #F7F5F0 !important;
+    color: #1D231E !important;
+    border: 2px solid #8FA893 !important;
+    box-shadow: none !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+}
