@@ -246,6 +246,141 @@ class SoundscapeEngine {
     noise.start(now + 0.06);
   }
 
+  public playTicketSelect(choice: "piercing" | "tattoo" = "piercing") {
+    const ctx = this.ensureContext();
+    if (!ctx || !this.masterGain || this.isMuted) return;
+
+    const now = ctx.currentTime;
+
+    // 1. Crisp ticket punch / "VALIDÉ" stamp thud
+    const stampOsc = ctx.createOscillator();
+    const stampGain = ctx.createGain();
+    stampOsc.type = "triangle";
+    stampOsc.frequency.setValueAtTime(190, now);
+    stampOsc.frequency.exponentialRampToValueAtTime(68, now + 0.09);
+    stampGain.gain.setValueAtTime(0.11, now);
+    stampGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.11);
+    stampOsc.connect(stampGain);
+    stampGain.connect(this.masterGain);
+    stampOsc.start(now);
+    stampOsc.stop(now + 0.12);
+
+    // 2. Subtle confetti air flutter
+    const bufferSize = Math.floor(ctx.sampleRate * 0.45);
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = Math.random() * 2 - 1;
+    }
+    const noise = ctx.createBufferSource();
+    noise.buffer = buffer;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = "bandpass";
+    filter.frequency.setValueAtTime(2800, now + 0.02);
+    filter.frequency.exponentialRampToValueAtTime(1400, now + 0.42);
+    filter.Q.value = 1.4;
+
+    const noiseGain = ctx.createGain();
+    noiseGain.gain.setValueAtTime(0.0001, now + 0.02);
+    noiseGain.gain.linearRampToValueAtTime(0.065, now + 0.07);
+    noiseGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.44);
+
+    noise.connect(filter);
+    filter.connect(noiseGain);
+    noiseGain.connect(this.masterGain);
+    noise.start(now + 0.02);
+
+    // 3. Celebratory chime arpeggio (Fmaj9 / pentatonic sparkle)
+    const notes =
+      choice === "piercing"
+        ? [523.25, 659.25, 783.99, 1046.5, 1318.51] // C5 E5 G5 C6 E6 (bright sparkle)
+        : [440.0, 523.25, 659.25, 783.99, 1046.5]; // A4 C5 E5 G5 C6 (warm glow)
+
+    notes.forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const chimeGain = ctx.createGain();
+      const t = now + 0.05 + i * 0.065;
+
+      osc.type = i % 2 === 0 ? "sine" : "triangle";
+      osc.frequency.setValueAtTime(freq, t);
+
+      chimeGain.gain.setValueAtTime(0.0001, t);
+      chimeGain.gain.linearRampToValueAtTime(i === notes.length - 1 ? 0.055 : 0.042, t + 0.02);
+      chimeGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.95);
+
+      osc.connect(chimeGain);
+      chimeGain.connect(this.masterGain!);
+      osc.start(t);
+      osc.stop(t + 1.0);
+    });
+  }
+
+  public playTicketReset() {
+    const ctx = this.ensureContext();
+    if (!ctx || !this.masterGain || this.isMuted) return;
+
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(520, now);
+    osc.frequency.exponentialRampToValueAtTime(340, now + 0.12);
+
+    gain.gain.setValueAtTime(0.035, now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
+
+    osc.connect(gain);
+    gain.connect(this.masterGain);
+    osc.start(now);
+    osc.stop(now + 0.15);
+  }
+
+  public playStopChime(stopIndex: number) {
+    const ctx = this.ctx;
+    if (!ctx || !this.masterGain || !this.isPlayingMusic || this.isMuted) return;
+
+    const scale = [523.25, 587.33, 659.25, 783.99, 880.0]; // C5 D5 E5 G5 A5
+    const freq = scale[stopIndex % scale.length];
+    const now = ctx.currentTime;
+
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(freq, now);
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.025, now + 0.025);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.65);
+
+    osc.connect(gain);
+    gain.connect(this.masterGain);
+    osc.start(now);
+    osc.stop(now + 0.7);
+  }
+
+  public playPhotoSnap() {
+    const ctx = this.ensureContext();
+    if (!ctx || !this.masterGain || this.isMuted) return;
+
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(920, now);
+    osc.frequency.exponentialRampToValueAtTime(320, now + 0.045);
+
+    gain.gain.setValueAtTime(0.045, now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.055);
+
+    osc.connect(gain);
+    gain.connect(this.masterGain);
+    osc.start(now);
+    osc.stop(now + 0.06);
+  }
+
   public toggleMute(): boolean {
     this.isMuted = !this.isMuted;
     if (this.ctx && this.masterGain) {

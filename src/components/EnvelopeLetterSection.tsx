@@ -114,6 +114,29 @@ export function EnvelopeLetterSection({ onOpen }: EnvelopeLetterSectionProps) {
                   />
                 </motion.svg>
 
+                {/* Decorative Postal Stamp & Postmark */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-3.5 right-3.5 z-20 flex items-center gap-1.5 opacity-85 sm:top-4 sm:right-4"
+                >
+                  <div className="hidden h-10 w-10 items-center justify-center rounded-full border border-dashed border-[#5F7A63]/55 text-center font-mono text-[6px] leading-tight font-semibold tracking-tighter text-[#5F7A63]/80 -rotate-12 sm:flex">
+                    SOURDUN
+                    <br />
+                    25•12
+                  </div>
+                  <div className="flex h-12 w-10 flex-col items-center justify-between rounded-[2px] border-2 border-dotted border-[#8FA893] bg-[#FCFBF7]/90 p-1 shadow-xs sm:h-14 sm:w-12">
+                    <span className="text-[7px] font-bold tracking-widest uppercase text-[#5F7A63]">
+                      NOËL
+                    </span>
+                    <span className="font-serif text-sm leading-none text-[#C84B31]">
+                      ♥
+                    </span>
+                    <span className="font-mono text-[7px] font-semibold text-[#435245]">
+                      2026
+                    </span>
+                  </div>
+                </div>
+
                 {/* Wax Seal */}
                 <motion.div
                   animate={

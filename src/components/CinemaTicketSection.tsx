@@ -5,18 +5,42 @@ import { motion, AnimatePresence } from "framer-motion";
 import confetti from "canvas-confetti";
 import { Printer, Copy, Check, MessageCircle, RotateCcw } from "lucide-react";
 import { TICKET_GIFT } from "@/data/story";
+import { soundscape } from "@/lib/soundscape";
 
 type TicketChoice = "piercing" | "tattoo";
+
+const STORAGE_KEY = "cadeau-sarah-ticket-choice";
+
+const GIFT_MESSAGES: Record<TicketChoice, string> = {
+  piercing:
+    "On file choisir ton nouveau bijou ensemble dès que tu veux !",
+  tattoo:
+    "Prêt à t'accompagner pour ta prochaine séance encrée !",
+};
 
 const BARCODE_WIDTHS = [3, 1.5, 4, 2, 1.5, 3.5, 1.5, 2.5, 4, 1.5, 3, 2, 4, 1.5, 2.5, 3.5, 1.5, 3];
 
 export function CinemaTicketSection() {
-  const [selected, setSelected] = useState<TicketChoice | null>(null);
+  const [selected, setSelected] = useState<TicketChoice | null>(() => {
+    if (typeof window === "undefined") return null;
+    try {
+      const saved = window.localStorage.getItem(STORAGE_KEY);
+      return saved === "piercing" || saved === "tattoo" ? saved : null;
+    } catch {
+      return null;
+    }
+  });
   const [copied, setCopied] = useState(false);
 
   const handleSelect = (id: TicketChoice) => {
+    soundscape.playTicketSelect(id);
     setSelected(id);
     setCopied(false);
+    try {
+      window.localStorage.setItem(STORAGE_KEY, id);
+    } catch {
+      // Ignore storage access errors
+    }
     confetti({
       particleCount: 85,
       spread: 75,
@@ -90,6 +114,11 @@ export function CinemaTicketSection() {
                 >
                   {/* Left Scalloped Dark Ticket Body */}
                   <div className="relative flex-1 rounded-l-xl bg-[#182230] p-3 sm:p-6 overflow-hidden">
+                    {/* Subtle satin hover shimmer */}
+                    <span
+                      aria-hidden="true"
+                      className="no-print pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-[#F6D58E]/12 to-transparent transition-transform duration-700 ease-out group-hover:translate-x-full"
+                    />
                     {/* Scalloped left edge dots */}
                     <div
                       aria-hidden
@@ -136,6 +165,9 @@ export function CinemaTicketSection() {
                       {/* Bottom ADMIT ONE + Budget */}
                       <div className="flex items-center justify-between gap-2 border-t border-[#FAF5E8]/30 pt-2 text-[9px] font-bold tracking-[0.14em] uppercase text-[#FAF5E8] sm:pt-2.5 sm:text-[11px] sm:tracking-[0.18em]">
                         <span>{ticket.kicker}</span>
+                        <span className="hidden text-[8px] font-medium tracking-wider text-[#FAF5E8]/55 sm:inline">
+                          Avec ton autostoppeur
+                        </span>
                         <span className="text-[#F6D58E] shrink-0">{ticket.budget}</span>
                       </div>
 
@@ -215,6 +247,9 @@ export function CinemaTicketSection() {
                 </strong>{" "}
                 (max 100 €) !
               </p>
+              <p className="text-sm italic text-[#435245]">
+                {GIFT_MESSAGES[selectedTicket.id]}
+              </p>
 
               <div className="flex flex-wrap items-center justify-center gap-3">
                 <button
@@ -256,7 +291,15 @@ export function CinemaTicketSection() {
 
                 <button
                   type="button"
-                  onClick={() => setSelected(null)}
+                  onClick={() => {
+                    soundscape.playTicketReset();
+                    setSelected(null);
+                    try {
+                      window.localStorage.removeItem(STORAGE_KEY);
+                    } catch {
+                      // Ignore storage access errors
+                    }
+                  }}
                   className="inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-2 text-xs font-medium text-[#435245] transition-[color,transform] duration-150 ease-out hover:text-[#1D231E] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5F7A63] focus-visible:ring-offset-2"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />

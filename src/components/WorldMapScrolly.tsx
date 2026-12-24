@@ -11,11 +11,12 @@ import { geoNaturalEarth1, geoPath } from "d3-geo";
 import { feature } from "topojson-client";
 import type { Topology, GeometryCollection } from "topojson-specification";
 import worldAtlas from "world-atlas/countries-110m.json";
-import { Camera } from "lucide-react";
+import { Camera, X } from "lucide-react";
 import { MAP_STOPS } from "@/data/story";
 import { DestinationSideOverlay } from "@/components/DestinationSideOverlay";
 import { MapVehicleMarker } from "@/components/MapVehicleMarker";
 import { StageAtmosphere } from "@/components/StageAtmosphere";
+import { soundscape } from "@/lib/soundscape";
 
 const MAP_WIDTH = 1200;
 const MAP_HEIGHT = 620;
@@ -33,16 +34,24 @@ const LABEL_OFFSETS: Record<
 function PolaroidFrame({
   src,
   caption,
+  onClick,
 }: {
   src: string;
   caption: string;
+  onClick?: () => void;
 }) {
   const [hasError, setHasError] = useState(false);
 
   const fileName = src.split("/").pop() ?? src;
 
   return (
-    <div className="w-24 shrink-0 rotate-[-2.5deg] rounded-sm border border-[#1D231E]/15 bg-[#FCFBF7] p-1.5 pb-2.5 shadow-[0_10px_24px_-8px_rgba(29,35,30,0.28)] sm:w-32 sm:p-2 sm:pb-3.5">
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={hasError}
+      aria-label={`Agrandir la photo ${caption}`}
+      className="group w-24 shrink-0 rotate-[-2.5deg] cursor-pointer rounded-sm border border-[#1D231E]/15 bg-[#FCFBF7] p-1.5 pb-2.5 text-left shadow-[0_10px_24px_-8px_rgba(29,35,30,0.28)] transition-[transform,box-shadow] duration-200 ease-out hover:rotate-0 hover:scale-105 hover:shadow-[0_14px_30px_-8px_rgba(29,35,30,0.34)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5F7A63] disabled:cursor-default disabled:hover:rotate-[-2.5deg] disabled:hover:scale-100 sm:w-32 sm:p-2 sm:pb-3.5"
+    >
       <div className="relative aspect-square w-full overflow-hidden bg-[#E6E2D6]">
         {!hasError ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -50,7 +59,7 @@ function PolaroidFrame({
             src={src}
             alt={caption}
             onError={() => setHasError(true)}
-            className="h-full w-full object-cover"
+            className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-105"
           />
         ) : (
           <div className="flex h-full w-full flex-col items-center justify-center p-1.5 text-center text-[#5F7A63]">
@@ -64,7 +73,7 @@ function PolaroidFrame({
       <p className="mt-1.5 truncate text-center font-serif text-[11px] font-medium italic text-[#1D231E] sm:text-xs">
         {caption}
       </p>
-    </div>
+    </button>
   );
 }
 
@@ -105,10 +114,25 @@ export function WorldMapScrolly({ isRevealed = true }: { isRevealed?: boolean })
   });
 
   const [progress, setProgress] = useState(0);
+  const [lightboxPhoto, setLightboxPhoto] = useState<{
+    src: string;
+    caption: string;
+    title: string;
+  } | null>(null);
+  const prevStopRef = useRef(0);
 
   useEffect(() => {
     return smoothProgress.on("change", (v) => setProgress(v));
   }, [smoothProgress]);
+
+  useEffect(() => {
+    if (!lightboxPhoto) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setLightboxPhoto(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [lightboxPhoto]);
 
   const { countries, projectedStops, segments, fullPathD } = useMemo(() => {
     const projection = geoNaturalEarth1()
@@ -202,6 +226,24 @@ export function WorldMapScrolly({ isRevealed = true }: { isRevealed?: boolean })
   const activeStop = projectedStops[activeIndex];
   const isAtStop = Math.abs(exactIndex - activeIndex) < 0.14;
 
+  useEffect(() => {
+    if (!isRevealed) return;
+    if (prevStopRef.current !== activeIndex) {
+      prevStopRef.current = activeIndex;
+      soundscape.playStopChime(activeIndex);
+    }
+  }, [activeIndex, isRevealed]);
+
+  const scrollToStop = (idx: number) => {
+    const el = containerRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const containerTop = window.scrollY + rect.top;
+    const scrollable = el.offsetHeight - window.innerHeight;
+    const targetY = containerTop + (idx / (totalStops - 1)) * scrollable;
+    window.scrollTo({ top: targetY, behavior: "smooth" });
+  };
+
   // Vehicle position along quadratic bezier curve
   const invT = 1 - easedT;
   const vehicleX =
@@ -280,21 +322,29 @@ export function WorldMapScrolly({ isRevealed = true }: { isRevealed?: boolean })
                 : { opacity: 0, x: 16, y: -12 }
             }
             transition={{ duration: 0.6, ease: EASE_OUT, delay: 1.45 }}
-            className="flex items-center gap-1 rounded-full border border-[#1D231E]/10 bg-[#F7F5F0]/85 px-2.5 py-1.5 backdrop-blur-sm"
+            className="pointer-events-auto flex items-center gap-1.5 rounded-full border border-[#1D231E]/10 bg-[#F7F5F0]/88 px-3 py-1.5 backdrop-blur-sm shadow-sm"
           >
-            {projectedStops.map((s, i) => (
-              <span
-                key={s.id}
-                title={s.title}
-                className={`h-1.5 rounded-full transition-[width,background-color] duration-300 ease-out ${
-                  i === activeIndex
-                    ? "w-4 bg-[#5F7A63]"
-                    : i < activeIndex
-                    ? "w-1.5 bg-[#8FA893]"
-                    : "w-1.5 bg-[#1D231E]/20"
-                }`}
-              />
-            ))}
+            <div className="flex items-center gap-1">
+              {projectedStops.map((s, i) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => scrollToStop(i)}
+                  title={s.title}
+                  aria-label={`Aller à l'étape ${i + 1} : ${s.title}`}
+                  className={`h-2 cursor-pointer rounded-full transition-[width,background-color] duration-300 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5F7A63] ${
+                    i === activeIndex
+                      ? "w-5 bg-[#5F7A63]"
+                      : i < activeIndex
+                      ? "w-2 bg-[#8FA893] hover:bg-[#5F7A63]/75"
+                      : "w-2 bg-[#1D231E]/20 hover:bg-[#1D231E]/40"
+                  }`}
+                />
+              ))}
+            </div>
+            <span className="ml-1 font-mono text-[10px] font-semibold tabular-nums text-[#435245]">
+              {String(activeIndex + 1).padStart(2, "0")}/{String(totalStops).padStart(2, "0")}
+            </span>
           </motion.div>
         </div>
 
@@ -454,6 +504,14 @@ export function WorldMapScrolly({ isRevealed = true }: { isRevealed?: boolean })
                     key={activeStop.image}
                     src={activeStop.image}
                     caption={activeStop.polaroidCaption}
+                    onClick={() => {
+                      soundscape.playPhotoSnap();
+                      setLightboxPhoto({
+                        src: activeStop.image,
+                        caption: activeStop.polaroidCaption,
+                        title: activeStop.title,
+                      });
+                    }}
                   />
                 </motion.div>
               )}
@@ -474,6 +532,55 @@ export function WorldMapScrolly({ isRevealed = true }: { isRevealed?: boolean })
           )}
         </div>
       </div>
+
+      {/* Polaroid Lightbox Modal */}
+      <AnimatePresence>
+        {lightboxPhoto && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.22 }}
+            onClick={() => setLightboxPhoto(null)}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-[#111512]/75 p-4 backdrop-blur-sm"
+            role="dialog"
+            aria-modal="true"
+            aria-label={lightboxPhoto.title}
+          >
+            <motion.div
+              initial={{ scale: 0.9, y: 16, rotate: -2 }}
+              animate={{ scale: 1, y: 0, rotate: 0 }}
+              exit={{ scale: 0.94, y: 8, opacity: 0 }}
+              transition={{ duration: 0.28, ease: EASE_OUT }}
+              onClick={(e) => e.stopPropagation()}
+              className="relative w-auto max-w-[90vw] rounded-sm border border-[#1D231E]/15 bg-[#FCFBF7] p-3 pb-5 shadow-2xl sm:max-w-lg sm:p-4 sm:pb-6"
+            >
+              <button
+                type="button"
+                onClick={() => setLightboxPhoto(null)}
+                aria-label="Fermer la photo"
+                className="absolute -top-3 -right-3 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-[#1D231E]/15 bg-[#FCFBF7] text-[#1D231E] shadow-md transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5F7A63]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+              <div className="overflow-hidden bg-[#E6E2D6]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={lightboxPhoto.src}
+                  alt={lightboxPhoto.caption}
+                  className="mx-auto block max-h-[72dvh] w-auto max-w-full object-contain"
+                />
+              </div>
+              <p className="mt-3 text-center font-serif text-xl font-medium italic text-[#1D231E]">
+                {lightboxPhoto.caption}
+              </p>
+              <p className="mt-0.5 text-center text-[11px] font-medium tracking-widest uppercase text-[#5F7A63]">
+                {lightboxPhoto.title}
+              </p>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </section>
   );
 }

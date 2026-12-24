@@ -16,9 +16,34 @@ const cormorant = Cormorant_Garamond({
 });
 
 export const metadata: Metadata = {
+  metadataBase: process.env.VERCEL_PROJECT_PRODUCTION_URL
+    ? new URL(`https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`)
+    : undefined,
   title: "Pour Sarah — Joyeux Noël",
   description:
     "Un voyage de Sourdun jusqu'au pied du sapin, pour découvrir ton dernier cadeau de Noël.",
+  openGraph: {
+    title: "Pour Sarah — Joyeux Noël",
+    description:
+      "Un voyage de Sourdun jusqu'au pied du sapin, pour découvrir ton dernier cadeau de Noël.",
+    locale: "fr_FR",
+    type: "website",
+    images: [
+      {
+        url: "/images/opening-bamboo.png",
+        width: 1024,
+        height: 1024,
+        alt: "Pour Sarah — Joyeux Noël",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Pour Sarah — Joyeux Noël",
+    description:
+      "Un voyage de Sourdun jusqu'au pied du sapin, pour découvrir ton dernier cadeau de Noël.",
+    images: ["/images/opening-bamboo.png"],
+  },
 };
 
 export default function RootLayout({

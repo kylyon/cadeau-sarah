@@ -57,6 +57,8 @@ html {
   #gift-voucher-printable,
   #gift-voucher-printable * {
     visibility: visible !important;
+    print-color-adjust: exact !important;
+    -webkit-print-color-adjust: exact !important;
   }
 
   #gift-voucher-printable {
